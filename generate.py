@@ -6,8 +6,11 @@ import argparse, json, random, urllib.request, urllib.parse
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / 'assets'
 NAME = 'Elisha'
-SEASONS = ['SPRING', 'SUMMER', 'AUTUMN', 'WINTER']
-PALETTES = [('#a8e2d0','#77bd80','#468f65','#f6a8c2'),('#a0d6f5','#91c76b','#539b54','#ffda70'),('#f9d5a9','#c0a35f','#a6754a','#f28b52'),('#c4d8e9','#e2edf0','#a7beca','#ffffff')]
+SEASONS = ['SPRING', 'SUMMER', 'AUTUMN', 'WINTER', 'SAKURA']
+# Keep the original scene indices stable; insert Sakura after Spring in playback.
+SEASON_ORDER = [0, 4, 1, 2, 3]
+SECONDS_PER_SEASON = 20
+PALETTES = [('#a8e2d0','#77bd80','#468f65','#f6a8c2'),('#a0d6f5','#91c76b','#539b54','#ffda70'),('#f9d5a9','#c0a35f','#a6754a','#f28b52'),('#c4d8e9','#e2edf0','#a7beca','#ffffff'),('#fce3ee','#a0c99f','#86a6a0','#ef9fbe')]
 
 def rect(x,y,w,h,c):
     return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{c}"/>'
@@ -16,12 +19,25 @@ def sprite(x,y,rows,colors,scale=4):
     return ''.join(rect(x+j*scale,y+i*scale,scale,scale,colors[ch]) for i,row in enumerate(rows) for j,ch in enumerate(row) if ch in colors)
 
 TREE = ['...ggg...','..ggggg..','.ggggggg.','ggggggggg','ggggggggg','.ggggggg.','...bbb...','...bbb...']
+SAKURA_TREE = [
+    '....ll...ll....',
+    '..llppl.llppl..',
+    '.lppppplpppppl.',
+    'lpphplppphppppl',
+    'lpppppppppphppp',
+    '.ppdppppdppppl.',
+    '..ddppddppdd...',
+    '....dbbdbd.....',
+    '.....bbb.......',
+    '.....bsb.......',
+    '....bbbsb......',
+]
 CHICK = ['..yy....','.yyyy...','.yykyoo.','yyyyyy..','yyyyyy..','.yyyy...','..o.o...']
 CAT = ['g....g','gg..gg','gggggg','gkggkg','ggppgg','.gggg.','gggggg','g.gg.g']
 
 def scene(index, dark, weather, night):
     sky,grass,hill,flower=PALETTES[index]
-    if night: sky='#25324c'; hill=['#355f5d','#385c50','#76574c','#708395'][index]; grass=['#477866','#527b5a','#95774e','#aabcca'][index]
+    if night: sky='#25324c'; hill=['#355f5d','#385c50','#76574c','#708395','#495771'][index]; grass=['#477866','#527b5a','#95774e','#aabcca','#617a75'][index]
     rng=random.Random(137+index)
     s=[rect(0,0,900,282,sky)]
     if night:
@@ -33,12 +49,27 @@ def scene(index, dark, weather, night):
         s.append(f'<g><animateTransform attributeName="transform" type="translate" values="0 0;18 0;0 0" dur="11s" repeatCount="indefinite"/>')
         for a,b,w,h in [(0,8,76,12),(12,0,40,20),(52,4,32,16)]: s.append(rect(x+a,y+b,w,h,'#a8b9c9' if night else '#f7f6eb'))
         s.append('</g>')
+    if index == 4:
+        # A distant, snow-capped mountain in soft Japanese spring colors.
+        s.append('<path d="M465 150H480V137H495V122H510V107H525V92H540V77H555V62H575V77H590V92H605V107H620V122H635V137H650V150Z" fill="' + ('#67738c' if night else '#a6b4cc') + '"/>')
+        s.append('<path d="M525 92H540V77H555V62H575V77H590V92H579V99H568V92H556V105H544V92Z" fill="' + ('#c5c9e2' if night else '#fff7f5') + '"/>')
     s.append(f'<path d="M0 170V140H45V118H100V99H150V124H205V151H270V134H315V105H375V125H430V148H490V115H545V95H605V120H650V142H710V110H775V130H840V112H900V282H0Z" fill="{hill}"/>')
     s.extend([rect(0,174,900,108,grass),rect(0,262,900,20,hill)])
     for _ in range(55):
         x=rng.randrange(0,895);y=rng.randrange(180,260);s.append(rect(x,y,5,2,hill))
     for x,y,k in [(45,125,7),(130,144,5),(770,128,7),(850,145,5)]:
-        s.append(sprite(x,y,TREE,{'g':flower if index in (0,2,3) else '#438554','b':'#795548'},k))
+        if index == 4:
+            sakura_colors = {'l':'#ffd7e8','p':'#f2a6c7','h':'#fff0f5','d':'#d979a5','b':'#805460','s':'#aa7580'} if not night else {'l':'#f1bfdf','p':'#d998c5','h':'#ffe3f1','d':'#aa6b99','b':'#68495b','s':'#8b6375'}
+            scale = k
+            tx = max(3, min(900-15*scale, x-3*scale))
+            ty = y-3*scale
+            s.append(sprite(tx,ty,SAKURA_TREE,sakura_colors,scale))
+            for _ in range(12):
+                px = rng.randrange(tx,tx+15*scale)
+                py = rng.randrange(y+8*scale,y+8*scale+10)
+                s.append(rect(px,py,3,2,'#f7b7d2'))
+        else:
+            s.append(sprite(x,y,TREE,{'g':flower if index in (0,2,3) else '#438554','b':'#795548'},k))
     # Cabin and its roof, window, and door
     s.extend([rect(300,130,130,92,'#dfb382'),rect(310,140,110,82,'#eac79b'),rect(287,119,156,14,'#774c54'),rect(301,105,128,14,'#925663'),rect(315,91,100,14,'#ac6870'),rect(330,77,70,14,'#ac6870'),rect(348,63,35,14,'#ac6870'),rect(350,173,29,49,'#805949'),rect(314,150,25,24,'#704b4c'),rect(319,155,15,14,'#ffe1a1' if night else '#a5dddf'),rect(392,150,25,24,'#704b4c'),rect(397,155,15,14,'#ffe1a1' if night else '#a5dddf'),rect(372,196,3,3,'#f2ce82')])
     # vegetable beds
@@ -61,6 +92,17 @@ def scene(index, dark, weather, night):
         for _ in range(24):
             x=rng.randrange(0,900);y=rng.randrange(0,180)
             s.append(f'<g opacity=".65">{rect(x,y,3 if snow else 2,3 if snow else 12,"#fff" if snow else "#a9d9f7")}<animateTransform attributeName="transform" type="translate" values="0 -40;0 100" dur="{rng.choice([2,3,4])}s" repeatCount="indefinite"/></g>')
+    if index == 4:
+        # Petals drift independently and stay inside the landscape.
+        s.append('<svg x="0" y="0" width="900" height="282" viewBox="0 0 900 282" overflow="hidden">')
+        for i in range(42):
+            x = rng.randrange(-20,920)
+            duration = rng.uniform(7,14)
+            phase = rng.uniform(0,duration)
+            drift = rng.choice([-1,1])*rng.randrange(18,75)
+            color = rng.choice(['#ffe3f0','#f5a4c8','#e78cb5','#fff2f7'])
+            s.append(f'<g><animateTransform attributeName="transform" type="translate" values="{x} -12;{x+drift//2} 90;{x+drift} 190;{x+drift//2} 296" keyTimes="0;.33;.66;1" dur="{duration:.2f}s" begin="-{phase:.2f}s" repeatCount="indefinite"/><path d="M0 0H4V2H6V5H3V7H1V4H-1V2H0Z" fill="{color}"><animateTransform attributeName="transform" type="rotate" from="0 2 3" to="360 2 3" dur="{rng.uniform(2,5):.2f}s" repeatCount="indefinite"/></path></g>')
+        s.append('</svg>')
     s.append(rect(20,16,174,26,'#263c3c' if dark else '#fff2d5'))
     s.append(f'<text x="30" y="34" font-size="12" font-family="monospace" font-weight="bold" fill="{"#e5edd7" if dark else "#405a4b"}">{SEASONS[index]} / {weather}</text>')
     return ''.join(s)
@@ -71,9 +113,12 @@ def svg(content,w,h,bg):
 def banner(dark, weather, night):
     bg='#192a30' if dark else '#fff4db'; fg='#f8e8c3' if dark else '#344f47'; muted='#9ab8ac' if dark else '#638477'
     parts=[f'<text x="450" y="38" font-family="monospace" font-size="26" font-weight="bold" text-anchor="middle" fill="{fg}">{escape(NAME)}\'s Living Pixel Farm</text>',f'<text x="450" y="61" font-family="monospace" font-size="12" letter-spacing="2" text-anchor="middle" fill="{muted}">GROWING ONE IDEA AT A TIME</text>','<g transform="translate(0 76)">']
-    for i in range(4):
-        values=['1' if j==i else '0' for j in range(4)];values.append(values[0]);
-        parts.append(f'<g opacity="{values[0]}"><animate attributeName="opacity" values="{";".join(values)}" keyTimes="0;.25;.5;.75;1" calcMode="discrete" dur="80s" repeatCount="indefinite"/>{scene(i,dark,weather,night)}</g>')
+    count = len(SEASON_ORDER)
+    key_times = ';'.join(f'{j/count:g}' for j in range(count+1))
+    for i in SEASON_ORDER:
+        values = ['1' if j == i else '0' for j in SEASON_ORDER]
+        values.append(values[0])
+        parts.append(f'<g opacity="{values[0]}"><animate attributeName="opacity" values="{";".join(values)}" keyTimes="{key_times}" calcMode="discrete" dur="{count*SECONDS_PER_SEASON}s" repeatCount="indefinite"/>{scene(i,dark,weather,night)}</g>')
     parts.append('</g>')
     parts.append(f'<text x="450" y="383" text-anchor="middle" font-family="monospace" font-size="12" fill="{muted}">PLANT IDEAS  /  LEARN DAILY  /  KEEP GROWING</text>')
     return svg(''.join(parts),900,400,bg)
