@@ -145,5 +145,5 @@ def main():
     p=argparse.ArgumentParser();p.add_argument('--lat',type=float);p.add_argument('--lon',type=float);p.add_argument('--night',action='store_true');a=p.parse_args()
     w,n=conditions(a.lat,a.lon); n=n or a.night; OUT.mkdir(exist_ok=True)
     for dark in (False,True):
-        suffix='dark' if dark else 'light'; (OUT/f'farm-{suffix}.svg').write_text(banner(dark,w,n),encoding='utf-8');(OUT/f'inventory-{suffix}.svg').write_text(backpack(dark),encoding='utf-8')
+        suffix='dark' if dark else 'light'; (OUT/f'farm-five-seasons-{suffix}.svg').write_text(banner(dark,w,n),encoding='utf-8');(OUT/f'inventory-{suffix}.svg').write_text(backpack(dark),encoding='utf-8')
 if __name__=='__main__': main()

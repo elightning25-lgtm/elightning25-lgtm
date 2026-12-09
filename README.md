@@ -1,7 +1,7 @@
 <div align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/farm-dark.svg">
-    <img src="assets/farm-light.svg" alt="Elisha's Living Pixel Farm" width="900">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/farm-five-seasons-dark.svg">
+    <img src="assets/farm-five-seasons-light.svg" alt="Elisha's Living Pixel Farm" width="900">
   </picture>
 
   <picture>
